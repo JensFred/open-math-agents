@@ -27,8 +27,10 @@ private lemma integral_ratio_of_primes {p q : ℕ} [Fact p.Prime] (hq : q.Prime)
       rcases (Nat.dvd_prime hq).mp h with h1 | hq'
       · exact (Fact.out : p.Prime).ne_one h1
       · exact heq hq'.symm
-    have hden : ((1 : ℚ) / q).den ∣ q :=
-      Int.natCast_dvd_natCast.mp (Rat.den_dvd 1 (q : ℤ))
+    have hden : ((1 : ℚ) / q).den ∣ q := by
+      have h := Rat.den_dvd 1 (q : ℤ)
+      rw [Rat.divInt_eq_div] at h
+      exact Int.natCast_dvd_natCast.mp (by simpa using h)
     exact integral_mul (by exact_mod_cast Int.padicValuation_le_one p (p : ℤ))
       (Rat.padicValuation_le_one_iff.mpr fun h => hnp (h.trans hden))
 
@@ -56,7 +58,9 @@ theorem integral_prime_mul_bernoulli {p : ℕ} [Fact p.Prime] (n : ℕ) :
   · by_cases h : n = 1
     · rw [h, bernoulli_one]
       have halg : (p : ℚ) * (-1 / 2) = -((p : ℚ) * (1 / 2)) := by ring
-      rw [halg, Valuation.map_neg]
+      rw [halg]
+      change Rat.padicValuation p (-(↑p * (1 / 2))) ≤ 1
+      rw [Valuation.map_neg]
       exact integral_ratio_of_primes Nat.prime_two
     · rw [bernoulli_eq_zero_of_odd hn (by
         have hpos := hn.pos
@@ -71,8 +75,10 @@ open scoped BigOperators
 
 lemma integral_one_div {p d : ℕ} [Fact p.Prime] (h : ¬ p ∣ d) :
     IntegralAt p ((1 : ℚ) / d) := by
-  have hd : ((1 : ℚ) / d).den ∣ d :=
-    Int.natCast_dvd_natCast.mp (Rat.den_dvd 1 (d : ℤ))
+  have hd : ((1 : ℚ) / d).den ∣ d := by
+    have hn := Rat.den_dvd 1 (d : ℤ)
+    rw [Rat.divInt_eq_div] at hn
+    exact Int.natCast_dvd_natCast.mp (by simpa using hn)
   exact Rat.padicValuation_le_one_iff.mpr fun hp => h (hp.trans hd)
 
 private def remainderTerm (p j i : ℕ) : ℚ :=
@@ -118,11 +124,12 @@ theorem power_sum_bernoulli_remainder (m p : ℕ) [Fact p.Prime]
       unfold remainderTerm
       ring
     rw [sum_range_pow p (j + 1), Finset.sum_range_succ, Finset.sum_range_succ]
-    rw [hterms, hb, Nat.choose_succ_self_right,
+    have hdenCast : ((j + 1 : ℕ) : ℚ) + 1 = ((j + 2 : ℕ) : ℚ) := by
+      push_cast <;> ring
+    rw [hdenCast, hterms, hb, Nat.choose_succ_self_right,
       show j + 1 + 1 - (j + 1) = 1 by omega, pow_one]
     have hd : ((j + 2 : ℕ) : ℚ) ≠ 0 := by positivity
-    field_simp [hd]
-    ring
+    field_simp [hd] <;> ring
 
 end OMA.A090496Draft
 
@@ -227,7 +234,7 @@ private theorem fastPowMod_correct (a b n : ℕ) : fastPowMod a b n = a ^ n % b 
       rw [fastPowMod]
       simp
     · have hhalf : n / 2 < n := Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide)
-      simp only [fastPowMod, dif_neg hn, if_neg hn, ih (n / 2) hhalf]
+      simp only [fastPowMod, dif_neg hn, ih (n / 2) hhalf]
       let h := n / 2
       have hp : (a ^ h % b * (a ^ h % b)) % b = (a ^ h * a ^ h) % b :=
         (Nat.mul_mod (a ^ h) (a ^ h) b).symm
