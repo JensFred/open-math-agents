@@ -1216,8 +1216,21 @@ theorem ek_moment_compare (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime) (N k : �
               @ite ℝ (∀ i ∈ T, x i ∣ n)
                 (Finset.decidableDforallFinset (s := T) (p := fun i _ => x i ∣ n)) 1 0 := by
           refine Finset.sum_congr rfl fun n _ => ?_
-          by_cases hn : ∀ i ∈ T, x i ∣ n <;> simp only [if_pos, if_neg, hn]
-        rw [hSdec]
+          exact congrArg (fun v : ℝ => (1 / (N : ℝ)) * v)
+            (congrArg (fun d : Decidable (∀ i ∈ T, x i ∣ n) =>
+              @ite ℝ (∀ i ∈ T, x i ∣ n) d 1 0) (Subsingleton.elim _ _))
+        have hMdec :
+            (∑ A ∈ P.powerset, ekW P A *
+              @ite ℝ (∀ i ∈ T, x i ∈ A)
+                (Nat.decidableForallFin (fun i => i ∈ T → x i ∈ A)) 1 0) =
+            ∑ A ∈ P.powerset, ekW P A *
+              @ite ℝ (∀ i ∈ T, x i ∈ A)
+                (Finset.decidableDforallFinset (s := T) (p := fun i _ => x i ∈ A)) 1 0 := by
+          refine Finset.sum_congr rfl fun A _ => ?_
+          exact congrArg (fun v : ℝ => ekW P A * v)
+            (congrArg (fun d : Decidable (∀ i ∈ T, x i ∈ A) =>
+              @ite ℝ (∀ i ∈ T, x i ∈ A) d 1 0) (Subsingleton.elim _ _))
+        rw [hSdec, hMdec]
         exact hm
     _ = (2 * (P.card : ℝ)) ^ k / N := by
         simp only [Finset.sum_const, Finset.card_powerset, Finset.card_univ, Fintype.card_fin,
