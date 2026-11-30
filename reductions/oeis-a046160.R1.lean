@@ -45,12 +45,25 @@ private theorem after_append (c : Column) (u v : List (Fin 5)) :
   | nil => rfl
   | cons j u ih => simp only [List.cons_append, columnAfter, ih]
 
+private theorem reflect_coordinate (c : Column) (i : Fin 5) :
+    reflect c i i = c 0 + c 1 + c 2 + c 3 + c 4 - 2 * c i := by
+  unfold reflect
+  exact Function.update_self _ _ _
+
+private theorem reflect_other (c : Column) {i j : Fin 5} (h : j ≠ i) :
+    reflect c i j = c j := by
+  simp only [reflect, Function.update_of_ne h]
+
+set_option maxHeartbeats 1000000 in
 private theorem six_moves (c : Column) :
     let d := columnAfter c ([4, 3, 1, 4, 3, 1] : List (Fin 5))
     d 0 = c 0 ∧ d 1 = 6 * c 0 - 2 * c 1 + 6 * c 2 + 3 * c 4 ∧ d 2 = c 2 ∧
       d 3 = 9 * c 0 - 3 * c 1 + 9 * c 2 + c 3 + 3 * c 4 ∧
       d 4 = 12 * c 0 - 3 * c 1 + 12 * c 2 + 4 * c 4 := by
-  norm_num [columnAfter, reflect, Function.update] <;> (repeat' constructor) <;> ring
+  dsimp only
+  simp (disch := decide) only [columnAfter, reflect_coordinate, reflect_other]
+  repeat' constructor
+  all_goals ring
 
 private theorem closed_forms (t : ℕ) :
     let w := (List.replicate t ([4, 3, 1, 4, 3, 1] : List (Fin 5))).flatten
@@ -63,8 +76,7 @@ private theorem closed_forms (t : ℕ) :
       h 3 = -(3 * (t : ℤ) + 9 * (t : ℤ) ^ 2) ∧
       h 4 = -(6 * (t : ℤ) + 9 * (t : ℤ) ^ 2) := by
   induction t with
-  | zero =>
-    norm_num [columnAfter, bends, weightedHeights]
+  | zero => decide +kernel
   | succ t ih =>
     dsimp only at ih ⊢
     rcases ih with ⟨b0, b1, b2, b3, b4, h0, h1, h2, h3, h4⟩
