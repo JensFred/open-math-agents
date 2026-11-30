@@ -98,13 +98,13 @@ private lemma some_odd {x y z : ℤ} (h : sodaliteVertex (x, y, z)) :
 private abbrev Shell (k : ℕ) :=
   {p : ℤ × ℤ × ℤ // sodaliteVertex p ∧ p.1 ^ 2 + p.2.1 ^ 2 + p.2.2 ^ 2 = (k : ℤ)}
 
-private def rotateShell {k : ℕ} (p : Shell k) : Shell k := by
-  rcases p with ⟨⟨x, y, z⟩, hv, hk⟩
-  refine ⟨(y, z, x), ?_, ?_⟩
-  · exact ⟨hv.2.1, hv.2.2, hv.1⟩
-  · change x ^ 2 + y ^ 2 + z ^ 2 = (k : ℤ) at hk
-    change y ^ 2 + z ^ 2 + x ^ 2 = (k : ℤ)
-    nlinarith only [hk]
+private def rotatePoint (p : ℤ × ℤ × ℤ) : ℤ × ℤ × ℤ := (p.2.1, p.2.2, p.1)
+
+private def rotateShell {k : ℕ} (p : Shell k) : Shell k :=
+  ⟨rotatePoint p.val, ⟨p.property.1.2.1, p.property.1.2.2, p.property.1.1⟩, by
+    have hk := p.property.2
+    change p.val.2.1 ^ 2 + p.val.2.2 ^ 2 + p.val.1 ^ 2 = (k : ℤ)
+    nlinarith only [hk]⟩
 
 private def firstOdd {k : ℕ} (p : Shell k) (h : p.val.1 % 2 = 1) : FirstOddShell k :=
   ⟨p.val, p.property.1, h, p.property.2⟩
@@ -133,14 +133,14 @@ def shellOrientationEquiv (k : ℕ) : Shell k ≃ Fin 3 × FirstOddShell k where
     by_cases hx : x % 2 = 1
     · simp [selectOrientation, restoreOrientation, firstOdd, forgetFirst, hx]
     · by_cases hy : y % 2 = 1
-      · simp [selectOrientation, restoreOrientation, firstOdd, forgetFirst, rotateShell, hx, hy]
-      · simp [selectOrientation, restoreOrientation, firstOdd, forgetFirst, rotateShell, hx, hy]
+      · simp [selectOrientation, restoreOrientation, firstOdd, forgetFirst, rotateShell, rotatePoint, hx, hy]
+      · simp [selectOrientation, restoreOrientation, firstOdd, forgetFirst, rotateShell, rotatePoint, hx, hy]
   right_inv p := by
     rcases p with ⟨i, ⟨⟨x, y, z⟩, hv, hx, hk⟩⟩
     obtain ⟨hy, hz⟩ := other_even hv hx
     change x % 2 = 1 at hx
     fin_cases i <;>
-      simp [selectOrientation, restoreOrientation, firstOdd, forgetFirst, rotateShell, hx, hy, hz]
+      simp [selectOrientation, restoreOrientation, firstOdd, forgetFirst, rotateShell, rotatePoint, hx, hy, hz]
 
 end OMA.A045831Draft
 
@@ -159,7 +159,8 @@ private lemma signedOdd_mod (negative : Bool) (n : ℕ) : signedOdd negative n %
 private lemma signedOdd_natAbs (negative : Bool) (n : ℕ) :
     (signedOdd negative n).natAbs = 2 * n + 1 := by
   have hcast : 2 * (n : ℤ) + 1 = ((2 * n + 1 : ℕ) : ℤ) := by push_cast <;> rfl
-  cases negative <;> simp [signedOdd, hcast]
+  cases negative <;> simp only [signedOdd, Bool.false_eq_true, if_true, if_false] <;>
+    rw [hcast] <;> simp
 
 private lemma signedOdd_is_negative (negative : Bool) (n : ℕ) :
     decide (signedOdd negative n < 0) = negative := by
@@ -168,8 +169,8 @@ private lemma signedOdd_is_negative (negative : Bool) (n : ℕ) :
 private lemma odd_natAbs_mod {x : ℤ} (hx : x % 2 = 1) : x.natAbs % 2 = 1 := by
   have hcast : (x.natAbs : ℤ) % 2 = 1 := by
     rcases Int.natAbs_eq x with h | h
-    · simpa only [h] using hx
-    · rw [h]
+    · exact (congrArg (fun z : ℤ => z % 2) h).symm.trans hx
+    · have hmod := congrArg (fun z : ℤ => z % 2) h
       omega
   exact_mod_cast hcast
 
@@ -184,19 +185,16 @@ def oddIntegerEquiv : OddInteger ≃ Bool × ℕ where
     have hindex : 2 * (((x.val.natAbs - 1) / 2 : ℕ) : ℤ) + 1 = (x.val.natAbs : ℤ) := by
       have h : 2 * ((x.val.natAbs - 1) / 2) + 1 = x.val.natAbs := by omega
       exact_mod_cast h
+    have hnonneg : (0 : ℤ) ≤ (x.val.natAbs : ℤ) := by positivity
     by_cases hn : x.val < 0
-    · have hx : (x.val.natAbs : ℤ) = -x.val := by
-        rcases Int.natAbs_eq x.val with h | h
-        · have hnonneg : (0 : ℤ) ≤ (x.val.natAbs : ℤ) := by positivity
-          omega
-        · exact h
-      simp [signedOdd, hn, hindex, hx]
-    · have hx : (x.val.natAbs : ℤ) = x.val := by
-        rcases Int.natAbs_eq x.val with h | h
-        · exact h
-        · have hnonneg : (0 : ℤ) ≤ (x.val.natAbs : ℤ) := by positivity
-          omega
-      simp [signedOdd, hn, hindex, hx]
+    · have hdec : decide (x.val < 0) = true := by simp [hn]
+      rw [hdec]
+      change -(2 * (((x.val.natAbs - 1) / 2 : ℕ) : ℤ) + 1) = x.val
+      rcases Int.natAbs_eq x.val with h | h <;> omega
+    · have hdec : decide (x.val < 0) = false := by simp [hn]
+      rw [hdec]
+      change 2 * (((x.val.natAbs - 1) / 2 : ℕ) : ℤ) + 1 = x.val
+      rcases Int.natAbs_eq x.val with h | h <;> omega
   right_inv p := by
     rcases p with ⟨negative, n⟩
     change (decide (signedOdd negative n < 0),
