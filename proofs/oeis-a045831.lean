@@ -44,18 +44,18 @@ private abbrev FirstOddShell (k : ℕ) :=
 
 /-- The weighted odd triples are precisely the shell vertices with an odd first coordinate. -/
 def weightedShellEquiv (k : ℕ) : WeightedShell k ≃ FirstOddShell k where
-  toFun p := by
+  toFun p := ⟨(p.val.1, p.val.2.1 + p.val.2.2, p.val.2.1 - p.val.2.2), by
     rcases p with ⟨⟨x, y, z⟩, hx, hy, hz, hk⟩
     change x % 2 = 1 at hx
     change y % 2 = 1 at hy
     change z % 2 = 1 at hz
-    refine ⟨(x, y + z, y - z), ?_, hx, ?_⟩
+    refine ⟨?_, hx, ?_⟩
     · change pairAllowed x (y + z) ∧ pairAllowed (y + z) (y - z) ∧ pairAllowed (y - z) x
       simp only [pairAllowed]
       exact ⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩
     · change x ^ 2 + (y + z) ^ 2 + (y - z) ^ 2 = (k : ℤ)
-      nlinarith only [hk]
-  invFun p := by
+      nlinarith only [hk]⟩
+  invFun p := ⟨(p.val.1, (p.val.2.1 + p.val.2.2) / 2, (p.val.2.1 - p.val.2.2) / 2), by
     rcases p with ⟨⟨x, a, b⟩, hv, hx, hk⟩
     obtain ⟨ha, hb⟩ := other_even hv hx
     have hp : pairAllowed a b := hv.2.1
@@ -64,12 +64,12 @@ def weightedShellEquiv (k : ℕ) : WeightedShell k ≃ FirstOddShell k where
     have hz : ((a - b) / 2) % 2 = 1 := by omega
     have ha' : (a + b) / 2 + (a - b) / 2 = a := by omega
     have hb' : (a + b) / 2 - (a - b) / 2 = b := by omega
-    refine ⟨(x, (a + b) / 2, (a - b) / 2), hx, hy, hz, ?_⟩
+    refine ⟨hx, hy, hz, ?_⟩
     change x ^ 2 + 2 * ((a + b) / 2) ^ 2 + 2 * ((a - b) / 2) ^ 2 = (k : ℤ)
     change x ^ 2 + a ^ 2 + b ^ 2 = (k : ℤ) at hk
     have haSq := congrArg (fun t : ℤ => t ^ 2) ha'
     have hbSq := congrArg (fun t : ℤ => t ^ 2) hb'
-    nlinarith only [hk, haSq, hbSq]
+    nlinarith only [hk, haSq, hbSq]⟩
   left_inv p := by
     rcases p with ⟨⟨x, y, z⟩, _⟩
     apply Subtype.ext
