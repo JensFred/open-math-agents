@@ -5,7 +5,7 @@ import Mathlib
 Credit: @JensFred for the transfer to total multiplicities and the disproof.
 The block in namespace ErdosKac is by Runming He, Apache-2.0.
 Source: https://github.com/HeRunming/erdos-kac-lean/tree/60a2004452b6610ea69302b31bf66bd8365ff60e
-Adaptation: replace the standalone module header with this one-file submission header.
+Adaptation: one-file header and compatibility edits for the pinned Mathlib version.
 -/
 
 /-
@@ -828,7 +828,7 @@ theorem ek_trunc (x : ℝ) (hx : 1 < x) (n : ℕ) (hn : 1 ≤ n) :
     linarith
   have hprod : x ^ L.card ≤ (n:ℝ) := by
     calc x ^ L.card = ∏ p ∈ L, x := by rw [Finset.prod_const]
-      _ ≤ ∏ p ∈ L, (p:ℝ) := Finset.prod_le_prod₀ (fun _ _ => hx0.le) hbig
+      _ ≤ ∏ p ∈ L, (p:ℝ) := Finset.prod_le_prod (fun _ _ => hx0.le) hbig
       _ ≤ n := by
         have hd : (∏ p ∈ L, p) ∣ n :=
           (Finset.prod_dvd_prod_of_subset L n.primeFactors (fun p => p)
@@ -1188,7 +1188,7 @@ theorem ek_moment_compare (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime) (N k : �
         have hxP : ∀ i, x i ∈ P := Fintype.mem_piFinset.1 hx
         have hc : |∏ i ∈ Finset.univ \ T, (-(1 / (x i : ℝ)))| ≤ 1 := by
           rw [Finset.abs_prod]
-          apply Finset.prod_le_one₀ (fun i _ => abs_nonneg _)
+          apply Finset.prod_le_one (fun i _ => abs_nonneg _)
           intro i _
           have hp1 : (1 : ℝ) < x i := by exact_mod_cast (hP _ (hxP i)).one_lt
           rw [abs_neg, abs_of_nonneg (by positivity), div_le_one (by linarith)]
@@ -1196,7 +1196,7 @@ theorem ek_moment_compare (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime) (N k : �
         have ht := ek_mc_term P hP N hN T x (fun i _ => hxP i)
         have hm := mul_le_mul hc ht (abs_nonneg _) zero_le_one
         rw [one_mul] at hm
-        convert hm
+        simpa only [Finset.sum_sub_distrib] using hm
     _ = (2 * (P.card : ℝ)) ^ k / N := by
         simp only [Finset.sum_const, Finset.card_powerset, Finset.card_univ, Fintype.card_fin,
           Fintype.card_piFinset, Finset.prod_const, nsmul_eq_mul]
@@ -1241,7 +1241,7 @@ theorem ek_mb_expsum (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime) (l : ℝ) :
       Real.exp (ekMu P * (Real.exp l - 1 - l)) := by
   rw [ek_mb_prod]
   calc _ ≤ ∏ p ∈ P, Real.exp (1 / (p:ℝ) * (Real.exp l - 1 - l)) := by
-        apply Finset.prod_le_prod₀
+        apply Finset.prod_le_prod
         · intro p hp
           have hp1 : (1:ℝ) ≤ p := by exact_mod_cast (hP p hp).one_lt.le
           have h0 : 0 ≤ 1 / (p:ℝ) := by positivity
@@ -1668,7 +1668,7 @@ theorem ek_ml_prod_diff (s : Finset ℕ) (a b : ℕ → ℂ) (ha : ∀ i ∈ s, 
     have haj : ‖a j‖ ≤ 1 := ha j (Finset.mem_insert_self j s)
     have hbs : ‖∏ i ∈ s, b i‖ ≤ 1 := by
       rw [norm_prod]
-      exact Finset.prod_le_one₀ (fun i _ => norm_nonneg _) hb'
+      exact Finset.prod_le_one (fun i _ => norm_nonneg _) hb'
     have hrec := ih ha' hb'
     rw [Finset.prod_insert hj, Finset.prod_insert hj, Finset.sum_insert hj]
     have e : a j * ∏ i ∈ s, a i - b j * ∏ i ∈ s, b i =
@@ -2345,6 +2345,7 @@ private lemma card_multiples_le (N d : ℕ) (hd : 0 < d) :
       · intro n hn
         have h := Finset.mem_filter.mp hn
         obtain ⟨q, rfl⟩ := h.2
+        change d ^ 2 * q / d ^ 2 ∈ Finset.Icc 1 (N / d ^ 2)
         rw [Nat.mul_div_cancel_left q hp, Finset.mem_Icc]
         have hbounds := Finset.mem_Icc.mp h.1
         refine ⟨?_, ?_⟩
@@ -2460,7 +2461,7 @@ theorem repeatTail_proportion_le (N K : ℕ) (hN : 0 < N) (hK : 2 ≤ K) :
   calc
     _ ≤ (∑ d ∈ Finset.Icc K N, ((N / d ^ 2 : ℕ) : ℝ)) / N :=
       div_le_div_of_nonneg_right hcount hNp.le
-    _ = ∑ d ∈ Finset.Icc K N, ((N / d ^ 2 : ℕ) : ℝ) / N := (Finset.sum_div _ _ _).symm
+    _ = ∑ d ∈ Finset.Icc K N, ((N / d ^ 2 : ℕ) : ℝ) / N := Finset.sum_div _ _ _
     _ ≤ ∑ d ∈ Finset.Icc K N, (1 : ℝ) / (d : ℝ) ^ 2 := by
       apply Finset.sum_le_sum
       intro d hd
@@ -2524,9 +2525,9 @@ namespace OMA.A070961Draft
 
 open Filter MeasureTheory Real Topology
 
-private def gaussianScale : ℝ := 1 / Real.sqrt (2 * Real.pi)
+private noncomputable def gaussianScale : ℝ := 1 / Real.sqrt (2 * Real.pi)
 
-def gaussianWeight (a b : ℝ) : ℝ :=
+noncomputable def gaussianWeight (a b : ℝ) : ℝ :=
   gaussianScale * ∫ t in a..b, Real.exp (-t ^ 2 / 2)
 
 private lemma gaussianWeight_le {a b : ℝ} (hab : a ≤ b) :
@@ -2570,7 +2571,7 @@ private lemma gaussianWeight_tendsto :
 def labelFiber (label : ℕ → ℕ) (N r : ℕ) : Finset ℕ :=
   (Finset.Icc 1 N).filter fun n => label n = r
 
-def band (label : ℕ → ℕ) (position : ℕ → ℕ → ℝ) (N : ℕ) (a b : ℝ) : Finset ℕ :=
+noncomputable def band (label : ℕ → ℕ) (position : ℕ → ℕ → ℝ) (N : ℕ) (a b : ℝ) : Finset ℕ :=
   (Finset.Icc 1 N).filter fun n => position N (label n) ∈ Set.Icc a b
 
 /-- Interval convergence to the Gaussian rules out a large atom, uniformly in the label. -/
@@ -2661,7 +2662,7 @@ namespace OMA.A070961Draft
 
 open ArithmeticFunction Filter Real Topology
 
-def distinctPosition (N r : ℕ) : ℝ :=
+noncomputable def distinctPosition (N r : ℕ) : ℝ :=
   ((r : ℝ) - Real.log (Real.log N)) / Real.sqrt (Real.log (Real.log N))
 
 private lemma complement_count (n : ℕ) :
