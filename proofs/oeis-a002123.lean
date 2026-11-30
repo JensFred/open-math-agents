@@ -8,7 +8,7 @@ open OMA.S_oeis_a002123
 private def eligible (n : ℕ) : Finset ℕ :=
   (Finset.range n).filter fun q => q.Prime ∧ 3 ≤ q
 
-private def primeOutput (n : ℕ) : ℤ := if n.Prime then n else 0
+private def primeOutput (n : ℕ) : ℤ := ((if n.Prime then n else 0 : ℕ) : ℤ)
 
 private theorem previous_lt {n q : ℕ} (hq : q ∈ eligible n) : n - q < n := by
   obtain ⟨hr, _, hq⟩ := Finset.mem_filter.mp hq
