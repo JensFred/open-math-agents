@@ -1,17 +1,6 @@
 import OMAReductions.R_oeis_a120121_R1
 
--- Fork-only compiler diagnostic. The final proof deliberately leaves the
--- long search ranges open after checking the reusable lemmas and short cases.
-
-namespace OMA.A120121Draft
-
-def digitSumTotient (n : ℕ) : ℕ := n.totient
-
-theorem digitSumTotient_correct (n : ℕ) : digitSumTotient n = n.totient := rfl
-
-end OMA.A120121Draft
-
-
+-- Credit: @JensFred
 
 namespace OMA.A120121Draft
 
@@ -68,6 +57,87 @@ theorem digit_length_le {m : ℕ} (hm : IsDigitTotientFixedPoint m) :
 
 end OMA.A120121Draft
 
+namespace OMA.A120121Draft
+
+open scoped BigOperators
+
+/-- Precomputed totients for every possible digit sum up to 84 digits. -/
+private def smallTotientTable : Array ℕ := #[
+  0, 1, 1, 2, 2, 4, 2, 6, 4, 6, 4, 10, 4, 12,
+  6, 8, 8, 16, 6, 18, 8, 12, 10, 22, 8, 20, 12, 18,
+  12, 28, 8, 30, 16, 20, 16, 24, 12, 36, 18, 24, 16, 40,
+  12, 42, 20, 24, 22, 46, 16, 42, 20, 32, 24, 52, 18, 40,
+  24, 36, 28, 58, 16, 60, 30, 36, 32, 48, 20, 66, 32, 44,
+  24, 70, 24, 72, 36, 40, 36, 60, 24, 78, 32, 54, 40, 82,
+  24, 64, 42, 56, 40, 88, 24, 72, 44, 60, 46, 72, 32, 96,
+  42, 60, 40, 100, 32, 102, 48, 48, 52, 106, 36, 108, 40, 72,
+  48, 112, 36, 88, 56, 72, 58, 96, 32, 110, 60, 80, 60, 100,
+  36, 126, 64, 84, 48, 130, 40, 108, 66, 72, 64, 136, 44, 138,
+  48, 92, 70, 120, 48, 112, 72, 84, 72, 148, 40, 150, 72, 96,
+  60, 120, 48, 156, 78, 104, 64, 132, 54, 162, 80, 80, 82, 166,
+  48, 156, 64, 108, 84, 172, 56, 120, 80, 116, 88, 178, 48, 180,
+  72, 120, 88, 144, 60, 160, 92, 108, 72, 190, 64, 192, 96, 96,
+  84, 196, 60, 198, 80, 132, 100, 168, 64, 160, 102, 132, 96, 180,
+  48, 210, 104, 140, 106, 168, 72, 180, 108, 144, 80, 192, 72, 222,
+  96, 120, 112, 226, 72, 228, 88, 120, 112, 232, 72, 184, 116, 156,
+  96, 238, 64, 240, 110, 162, 120, 168, 80, 216, 120, 164, 100, 250,
+  72, 220, 126, 128, 128, 256, 84, 216, 96, 168, 130, 262, 80, 208,
+  108, 176, 132, 268, 72, 270, 128, 144, 136, 200, 88, 276, 138, 180,
+  96, 280, 92, 282, 140, 144, 120, 240, 96, 272, 112, 192, 144, 292,
+  84, 232, 144, 180, 148, 264, 80, 252, 150, 200, 144, 240, 96, 306,
+  120, 204, 120, 310, 96, 312, 156, 144, 156, 316, 104, 280, 128, 212,
+  132, 288, 108, 240, 162, 216, 160, 276, 80, 330, 164, 216, 166, 264,
+  96, 336, 156, 224, 128, 300, 108, 294, 168, 176, 172, 346, 112, 348,
+  120, 216, 160, 352, 116, 280, 176, 192, 178, 358, 96, 342, 180, 220,
+  144, 288, 120, 366, 176, 240, 144, 312, 120, 372, 160, 200, 184, 336,
+  108, 378, 144, 252, 190, 382, 128, 240, 192, 252, 192, 388, 96, 352,
+  168, 260, 196, 312, 120, 396, 198, 216, 160, 400, 132, 360, 200, 216,
+  168, 360, 128, 408, 160, 272, 204, 348, 132, 328, 192, 276, 180, 418,
+  96, 420, 210, 276, 208, 320, 140, 360, 212, 240, 168, 430, 144, 432,
+  180, 224, 216, 396, 144, 438, 160, 252, 192, 442, 144, 352, 222, 296,
+  192, 448, 120, 400, 224, 300, 226, 288, 144, 456, 228, 288, 176, 460,
+  120, 462, 224, 240, 232, 466, 144, 396, 184, 312, 232, 420, 156, 360,
+  192, 312, 238, 478, 128, 432, 240, 264, 220, 384, 162, 486, 240, 324,
+  168, 490, 160, 448, 216, 240, 240, 420, 164, 498, 200, 332, 250, 502,
+  144, 400, 220, 312, 252, 508, 128, 432, 256, 324, 256, 408, 168, 460,
+  216, 344, 192, 520, 168, 522, 260, 240, 262, 480, 160, 506, 208, 348,
+  216, 480, 176, 424, 264, 356, 268, 420, 144, 540, 270, 360, 256, 432,
+  144, 546, 272, 360, 200, 504, 176, 468, 276, 288, 276, 556, 180, 504,
+  192, 320, 280, 562, 184, 448, 282, 324, 280, 568, 144, 570, 240, 380,
+  240, 440, 192, 576, 272, 384, 224, 492, 192, 520, 288, 288, 292, 586,
+  168, 540, 232, 392, 288, 592, 180, 384, 296, 396, 264, 598, 160, 600,
+  252, 396, 300, 440, 200, 606, 288, 336, 240, 552, 192, 612, 306, 320,
+  240, 616, 204, 618, 240, 396, 310, 528, 192, 500, 312, 360, 312, 576,
+  144, 630, 312, 420, 316, 504, 208, 504, 280, 420, 256, 640, 212, 642,
+  264, 336, 288, 646, 216, 580, 240, 360, 324, 652, 216, 520, 320, 432,
+  276, 658, 160, 660, 330, 384, 328, 432, 216, 616, 332, 444, 264, 600,
+  192, 672, 336, 360, 312, 676, 224, 576, 256, 452, 300, 682, 216, 544,
+  294, 456, 336, 624, 176, 690, 344, 360, 346, 552, 224, 640, 348, 464,
+  240, 700, 216, 648, 320, 368, 352, 600, 232, 708, 280, 468, 352, 660,
+  192, 480, 356, 476, 358, 718, 192, 612, 342, 480, 360, 560, 220, 726,
+  288, 486, 288, 672, 240, 732, 366, 336, 352, 660, 240, 738, 288, 432,
+  312, 742, 240, 592, 372, 492, 320, 636, 200, 750, 368, 500, 336, 600,
+  216
+]
+
+/-- Outside the finite table, fall back to the ordinary totient. -/
+def digitSumTotient (n : ℕ) : ℕ :=
+  if n < 757 then smallTotientTable[n]! else n.totient
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+private theorem table_matches_product :
+    ∀ i : Fin 757, smallTotientTable[i.val]! =
+      (i.val / ∏ p ∈ i.val.primeFactors, p) * ∏ p ∈ i.val.primeFactors, (p - 1) := by
+  decide +kernel
+
+theorem digitSumTotient_correct (n : ℕ) : digitSumTotient n = n.totient := by
+  unfold digitSumTotient
+  split_ifs with hn
+  · exact (table_matches_product ⟨n, hn⟩).trans (Nat.totient_eq_div_primeFactors_mul n).symm
+  · rfl
+
+end OMA.A120121Draft
 
 namespace OMA.A120121Draft
 
@@ -101,7 +171,7 @@ private def primeStep (p : ℕ) (state : ℕ × ℕ) : ℕ × ℕ :=
 private lemma primeStep_correct {p : ℕ} (hp : p.Prime) (s : ℕ) :
     primeStep p (s, s.totient) = (p * s, (p * s).totient) := by
   by_cases hs : p ∣ s
-  · simp [primeStep, hs, Nat.totient_mul_of_prime_of_dvd hs]
+  · simp [primeStep, hs, Nat.totient_mul_of_prime_of_dvd hp hs]
   · simp [primeStep, hs, Nat.totient_mul_of_prime_of_not_dvd hp hs]
 
 private lemma fold_primes_correct (ps : List ℕ) (h : ∀ p ∈ ps, p.Prime) (s : ℕ) :
@@ -185,7 +255,7 @@ theorem totient_mul_upper (a b : ℕ) : (a * b).totient ≤ b * a.totient := by
       simpa using Nat.mul_lt_mul_of_pos_right hp.one_lt hq
     have hprime : (p * (a * q)).totient ≤ p * (a * q).totient := by
       by_cases hpq : p ∣ a * q
-      · rw [Nat.totient_mul_of_prime_of_dvd hpq]
+      · rw [Nat.totient_mul_of_prime_of_dvd hp hpq]
       · rw [Nat.totient_mul_of_prime_of_not_dvd hp hpq]
         exact Nat.mul_le_mul_right _ (Nat.sub_le p 1)
     calc
@@ -195,7 +265,6 @@ theorem totient_mul_upper (a b : ℕ) : (a * b).totient ≤ b * a.totient := by
       _ = b * a.totient := by rw [hb, Nat.mul_assoc]
 
 end OMA.A120121Draft
-
 
 namespace OMA.A120121Draft
 
@@ -239,19 +308,26 @@ private lemma sum_prod_le (digits : List ℕ) {cap : ℕ} (h : ∀ d ∈ digits,
     · simpa [Nat.mul_succ, Nat.add_comm] using Nat.add_le_add hd hs
     · simpa [pow_succ, Nat.mul_comm] using Nat.mul_le_mul hd hp
 
-private theorem checkTree_sound (remaining chosen : List ℕ) (cap lower m : ℕ)
-    (horder : remaining.Pairwise fun a b => b ≤ a)
-    (hrem : ∀ d ∈ remaining, 1 ≤ d ∧ d ≤ cap)
-    (hpre : ∀ d ∈ chosen, 1 ≤ d ∧ d ≤ 9) (hcap : cap ≤ 9) (hmin : lower ≤ m)
+private lemma fixedPoint_of_aggregates {m prod sum : ℕ}
     (hm : IsDigitTotientFixedPoint m)
-    (hprod : (Nat.digits 10 m).prod = chosen.prod * remaining.prod)
-    (hsum : (Nat.digits 10 m).sum = chosen.sum + remaining.sum)
-    (hcheck : checkTree lower remaining.length cap chosen = true) : m ≤ 139968 := by
-  have hval : m = Nat.totient ((chosen.prod * remaining.prod) * (chosen.sum + remaining.sum)) := by
-    change m = Nat.totient ((Nat.digits 10 m).prod * (Nat.digits 10 m).sum) at hm
-    simpa only [hprod, hsum] using hm
-  cases remaining with
+    (hprod : (Nat.digits 10 m).prod = prod) (hsum : (Nat.digits 10 m).sum = sum) :
+    m = Nat.totient (prod * sum) := by
+  change m = Nat.totient ((Nat.digits 10 m).prod * (Nat.digits 10 m).sum) at hm
+  simpa only [hprod, hsum] using hm
+
+private theorem checkTree_sound (remaining : List ℕ) :
+    ∀ (chosen : List ℕ) (cap lower m : ℕ),
+      remaining.Pairwise (fun a b => b ≤ a) →
+      (∀ d ∈ remaining, 1 ≤ d ∧ d ≤ cap) →
+      (∀ d ∈ chosen, 1 ≤ d ∧ d ≤ 9) → cap ≤ 9 → lower ≤ m →
+      IsDigitTotientFixedPoint m →
+      (Nat.digits 10 m).prod = chosen.prod * remaining.prod →
+      (Nat.digits 10 m).sum = chosen.sum + remaining.sum →
+      checkTree lower remaining.length cap chosen = true → m ≤ 139968 := by
+  induction remaining with
   | nil =>
+    intro chosen cap lower m _ _ hpre _ _ hm hprod hsum hcheck
+    have hval := fixedPoint_of_aggregates hm hprod hsum
     have hpro : (Nat.digits 10 m).prod = chosen.prod := by simpa using hprod
     have hsu : (Nat.digits 10 m).sum = chosen.sum := by simpa using hsum
     have hstate : digitTotientState chosen 1 = (chosen.prod, chosen.prod.totient) := by
@@ -268,7 +344,9 @@ private theorem checkTree_sound (remaining chosen : List ℕ) (cap lower m : ℕ
     unfold checkLeaf at hcheck
     have h := of_decide_eq_true hcheck
     simpa [hfast, hmod, hpro, hsu] using h
-  | cons d ds =>
+  | cons d ds ih =>
+    intro chosen cap lower m horder hrem hpre hcap hmin hm hprod hsum hcheck
+    have hval := fixedPoint_of_aggregates hm hprod hsum
     have hd := hrem d (by simp)
     obtain ⟨hrem_sum, hrem_prod⟩ := sum_prod_le (d :: ds) (fun x hx => (hrem x hx).2)
     have hbound : m ≤ upperBound cap (ds.length + 1) chosen := by
@@ -306,10 +384,8 @@ private theorem checkTree_sound (remaining chosen : List ℕ) (cap lower m : ℕ
       rw [hsum]
       simp only [List.sum_cons]
       ac_rfl
-    exact checkTree_sound ds (d :: chosen) d lower m hsort.2 hrem' hpre'
+    exact ih (d :: chosen) d lower m hsort.2 hrem' hpre'
       (hd.2.trans hcap) hmin hm hprod' hsum' hchild
-termination_by remaining.length
-decreasing_by simp_wf <;> omega
 
 private lemma prod_eq_zero_of_mem_zero (digits : List ℕ) (h : 0 ∈ digits) : digits.prod = 0 := by
   induction digits with
@@ -348,8 +424,9 @@ theorem fixed_point_le_of_checked
   have hlen : descending.length = (Nat.digits 10 m).length := hperm.length_eq
   have hmax : descending.length ≤ 84 := hlen.le.trans (digit_length_le hm.2)
   have hnz : descending.length ≠ 0 := by
-    rw [hlen, List.length_eq_zero_iff]
-    exact Nat.digits_ne_nil_iff_ne_zero.mpr hm.1.ne'
+    intro hzero
+    exact (Nat.digits_ne_nil_iff_ne_zero.mpr hm.1.ne')
+      (List.eq_nil_of_length_eq_zero (hlen.symm.trans hzero))
   have hmin : 10 ^ (descending.length - 1) ≤ m := by
     apply (Nat.lt_digits_length_iff (show 1 < 10 by decide) m).mp
     omega
@@ -359,21 +436,83 @@ theorem fixed_point_le_of_checked
 
 end OMA.A120121Draft
 
-
 namespace OMA.A120121Draft
 
 set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-theorem checkShortLengths (k : ℕ) (hk : k ≤ 6) :
+set_option maxHeartbeats 0 in
+private theorem checkLengths0_11 (k : ℕ) (hhi : k ≤ 11) :
     checkTree (10 ^ (k - 1)) k 9 [] = true := by
   interval_cases k <;> decide +kernel
 
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+private theorem checkLengths12_14 (k : ℕ) (hlo : 12 ≤ k) (hhi : k ≤ 14) :
+    checkTree (10 ^ (k - 1)) k 9 [] = true := by
+  interval_cases k <;> decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+private theorem checkLengths15_17 (k : ℕ) (hlo : 15 ≤ k) (hhi : k ≤ 17) :
+    checkTree (10 ^ (k - 1)) k 9 [] = true := by
+  interval_cases k <;> decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+private theorem checkLengths18_20 (k : ℕ) (hlo : 18 ≤ k) (hhi : k ≤ 20) :
+    checkTree (10 ^ (k - 1)) k 9 [] = true := by
+  interval_cases k <;> decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+private theorem checkLengths21_23 (k : ℕ) (hlo : 21 ≤ k) (hhi : k ≤ 23) :
+    checkTree (10 ^ (k - 1)) k 9 [] = true := by
+  interval_cases k <;> decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+private theorem checkLengths24_27 (k : ℕ) (hlo : 24 ≤ k) (hhi : k ≤ 27) :
+    checkTree (10 ^ (k - 1)) k 9 [] = true := by
+  interval_cases k <;> decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+private theorem checkLengths28_32 (k : ℕ) (hlo : 28 ≤ k) (hhi : k ≤ 32) :
+    checkTree (10 ^ (k - 1)) k 9 [] = true := by
+  interval_cases k <;> decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+private theorem checkLengths33_43 (k : ℕ) (hlo : 33 ≤ k) (hhi : k ≤ 43) :
+    checkTree (10 ^ (k - 1)) k 9 [] = true := by
+  interval_cases k <;> decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+private theorem checkLengths44_84 (k : ℕ) (hlo : 44 ≤ k) (hhi : k ≤ 84) :
+    checkTree (10 ^ (k - 1)) k 9 [] = true := by
+  interval_cases k <;> decide +kernel
+
+theorem allLengthChecks (k : ℕ) (hk : k ≤ 84) :
+    checkTree (10 ^ (k - 1)) k 9 [] = true := by
+  by_cases h11 : k ≤ 11
+  · exact checkLengths0_11 k h11
+  by_cases h14 : k ≤ 14
+  · exact checkLengths12_14 k (by omega) h14
+  by_cases h17 : k ≤ 17
+  · exact checkLengths15_17 k (by omega) h17
+  by_cases h20 : k ≤ 20
+  · exact checkLengths18_20 k (by omega) h20
+  by_cases h23 : k ≤ 23
+  · exact checkLengths21_23 k (by omega) h23
+  by_cases h27 : k ≤ 27
+  · exact checkLengths24_27 k (by omega) h27
+  by_cases h32 : k ≤ 32
+  · exact checkLengths28_32 k (by omega) h32
+  by_cases h43 : k ≤ 43
+  · exact checkLengths33_43 k (by omega) h43
+  exact checkLengths44_84 k (by omega) hk
+
 end OMA.A120121Draft
 
-open OMA.A120121Draft in
-theorem OMA.solution : OMA.R_oeis_a120121_R1.H2 := by
-  apply fixed_point_le_of_checked
-  intro k hk
-  by_cases hsmall : k ≤ 6
-  · exact checkShortLengths k hsmall
-  · skip
+theorem OMA.solution : OMA.R_oeis_a120121_R1.H2 :=
+  OMA.A120121Draft.fixed_point_le_of_checked OMA.A120121Draft.allLengthChecks
