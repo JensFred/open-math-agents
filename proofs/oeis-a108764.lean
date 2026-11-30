@@ -1,0 +1,58 @@
+import OMAStatements.S_oeis_a108764
+import Mathlib
+
+namespace OMA.A108764Draft
+
+open OMA.S_oeis_a108764
+
+private lemma encode_eq (r : ℕ × ℕ) (p : ℕ)
+    (hvalid : validNumerator r p)
+    (hmin : ∀ q ∈ Finset.range p, ¬ validNumerator r q) :
+    encode r = p * partner r p := by
+  let s : Set ℕ := {q | validNumerator r q}
+  have hm : sInf s ∈ s := Nat.sInf_mem ⟨p, hvalid⟩
+  have hi : sInf s = p := by
+    apply le_antisymm (Nat.sInf_le hvalid)
+    by_contra! h
+    exact hmin _ (Finset.mem_range.mpr h) hm
+  change (if sInf s = 0 then 1 else sInf s * partner r (sInf s)) = _
+  rw [hi, if_neg hvalid.1.ne_zero]
+
+private lemma length_filter_map {α β : Type*} (l : List α) (f : α → β) (p : β → Bool) :
+    (l.filter (fun x => p (f x))).length = ((l.map f).filter p).length := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    by_cases h : p (f a) = true <;> simp [List.filter_cons, h, ih]
+
+private theorem codes :
+    positivePairs.map encode = [4, 10, 15, 33, 6, 133, 209, 22, 667, 65, 589, 39, 1189, 14, 91, 57] := by
+  have hpairs : positivePairs = [(1, 1), (2, 1), (3, 2), (3, 1), (4, 3), (5, 2), (5, 3), (4, 1), (5, 4), (7, 3), (8, 5), (7, 2), (7, 5), (8, 3), (7, 4), (5, 1)] := by decide
+  rw [hpairs]
+  change [encode (1, 1), encode (2, 1), encode (3, 2), encode (3, 1), encode (4, 3), encode (5, 2), encode (5, 3), encode (4, 1), encode (5, 4), encode (7, 3), encode (8, 5), encode (7, 2), encode (7, 5), encode (8, 3), encode (7, 4), encode (5, 1)] = [4, 10, 15, 33, 6, 133, 209, 22, 667, 65, 589, 39, 1189, 14, 91, 57]
+  rw [encode_eq (1, 1) 2 (by decide) (by decide),
+    encode_eq (2, 1) 5 (by decide) (by decide),
+    encode_eq (3, 2) 5 (by decide) (by decide),
+    encode_eq (3, 1) 11 (by decide) (by decide),
+    encode_eq (4, 3) 3 (by decide) (by decide),
+    encode_eq (5, 2) 19 (by decide) (by decide),
+    encode_eq (5, 3) 19 (by decide) (by decide),
+    encode_eq (4, 1) 11 (by decide) (by decide),
+    encode_eq (5, 4) 29 (by decide) (by decide),
+    encode_eq (7, 3) 13 (by decide) (by decide),
+    encode_eq (8, 5) 31 (by decide) (by decide),
+    encode_eq (7, 2) 13 (by decide) (by decide),
+    encode_eq (7, 5) 41 (by decide) (by decide),
+    encode_eq (8, 3) 7 (by decide) (by decide),
+    encode_eq (7, 4) 13 (by decide) (by decide),
+    encode_eq (5, 1) 19 (by decide) (by decide)] <;> decide
+
+end OMA.A108764Draft
+
+open OMA.S_oeis_a108764 OMA.A108764Draft in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a108764.main) := by
+  intro h
+  change (positivePairs.filter fun r => decide (encode r ∈ semiprimes)).length = 13 at h
+  rw [length_filter_map positivePairs encode (fun n => decide (n ∈ semiprimes)), codes] at h
+  have hcount : ([4, 10, 15, 33, 6, 133, 209, 22, 667, 65, 589, 39, 1189, 14, 91, 57].filter fun n => decide (n ∈ semiprimes)).length = 16 := by decide
+  omega
