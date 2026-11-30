@@ -5,17 +5,6 @@ namespace OMA.R_oeis_a046160_R1
 
 open OMA.S_oeis_a046160
 
-/-- Geometry still needed for the exclusion of the enclosing sphere and bend three. -/
-def H1 : Prop := ∀ b : ℤ, occursOffPlane b → 0 < b ∧ b ≠ 3
-
-/-- The class two bends beyond the checked range and outside one explicit reflection family. -/
-def H2 : Prop := ∀ b : ℤ, 300 < b → b % 3 = 2 →
-    (∀ t : ℕ, b ≠ 2 + 9 * (t : ℤ) ^ 2) → occursOffPlane b
-
-/-- The class zero bends beyond the checked range and outside the other reflection family. -/
-def H3 : Prop := ∀ b : ℤ, 300 < b → b % 3 = 0 →
-    (∀ t : ℕ, 0 < t → b ≠ 3 + 3 * (t : ℤ) + 9 * (t : ℤ) ^ 2) → occursOffPlane b
-
 private theorem reflect_residue (c : Column) (j : Fin 5)
     (hc : (c 0 + c 1 + c 2 + c 3 + c 4) % 3 = 0) (i : Fin 5) :
     reflect c j i % 3 = c i % 3 := by
@@ -187,6 +176,17 @@ private theorem small_bends (b : ℤ) (hpos : 0 < b) (hle : b ≤ 300)
     exact ⟨hthree, hres⟩
   obtain ⟨hb, hh⟩ := hc k hk
   exact ⟨entries[k.val]!.1, entries[k.val]!.2, hb.trans he, hh⟩
+
+/-- Geometry still needed for the exclusion of the enclosing sphere and bend three. -/
+def H1 : Prop := ∀ b : ℤ, occursOffPlane b → 0 < b ∧ b ≠ 3
+
+/-- The class two bends beyond the checked range and outside one explicit reflection family. -/
+def H2 : Prop := ∀ b : ℤ, 300 < b → b % 3 = 2 →
+    (∀ t : ℕ, b ≠ 2 + 9 * (t : ℤ) ^ 2) → occursOffPlane b
+
+/-- The class zero bends beyond the checked range and outside the other reflection family. -/
+def H3 : Prop := ∀ b : ℤ, 300 < b → b % 3 = 0 →
+    (∀ t : ℕ, 0 < t → b ≠ 3 + 3 * (t : ℤ) + 9 * (t : ℤ) ^ 2) → occursOffPlane b
 
 theorem main : H1 → H2 → H3 → type_of% @OMA.S_oeis_a046160.main := by
   intro h1 h2 h3 b
