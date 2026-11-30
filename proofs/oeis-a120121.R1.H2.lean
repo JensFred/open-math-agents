@@ -1,6 +1,17 @@
 import OMAReductions.R_oeis_a120121_R1
 
--- Credit: @JensFred
+-- Fork-only compiler diagnostic. The checker is expected to reject the
+-- final target guard because the long search ranges are still hypotheses.
+
+namespace OMA.A120121Draft
+
+def digitSumTotient (n : ℕ) : ℕ := n.totient
+
+theorem digitSumTotient_correct (n : ℕ) : digitSumTotient n = n.totient := rfl
+
+end OMA.A120121Draft
+
+
 
 namespace OMA.A120121Draft
 
@@ -11,7 +22,7 @@ private lemma list_sum_prod_bounds (digits : List ℕ) (h : ∀ d ∈ digits, d 
   induction digits with
   | nil => simp
   | cons d ds ih =>
-    have hd := h d (List.mem_cons_self)
+    have hd := h d (by simp)
     obtain ⟨hs, hp⟩ := ih (fun x hx => h x (List.mem_cons_of_mem _ hx))
     have hsum := Nat.add_le_add hd hs
     have hprod := Nat.mul_le_mul hd hp
@@ -57,82 +68,6 @@ theorem digit_length_le {m : ℕ} (hm : IsDigitTotientFixedPoint m) :
 
 end OMA.A120121Draft
 
-namespace OMA.A120121Draft
-
-/-- Precomputed totients for every possible digit sum up to 84 digits. -/
-private def smallTotientTable : Array ℕ := #[
-  0, 1, 1, 2, 2, 4, 2, 6, 4, 6, 4, 10, 4, 12,
-  6, 8, 8, 16, 6, 18, 8, 12, 10, 22, 8, 20, 12, 18,
-  12, 28, 8, 30, 16, 20, 16, 24, 12, 36, 18, 24, 16, 40,
-  12, 42, 20, 24, 22, 46, 16, 42, 20, 32, 24, 52, 18, 40,
-  24, 36, 28, 58, 16, 60, 30, 36, 32, 48, 20, 66, 32, 44,
-  24, 70, 24, 72, 36, 40, 36, 60, 24, 78, 32, 54, 40, 82,
-  24, 64, 42, 56, 40, 88, 24, 72, 44, 60, 46, 72, 32, 96,
-  42, 60, 40, 100, 32, 102, 48, 48, 52, 106, 36, 108, 40, 72,
-  48, 112, 36, 88, 56, 72, 58, 96, 32, 110, 60, 80, 60, 100,
-  36, 126, 64, 84, 48, 130, 40, 108, 66, 72, 64, 136, 44, 138,
-  48, 92, 70, 120, 48, 112, 72, 84, 72, 148, 40, 150, 72, 96,
-  60, 120, 48, 156, 78, 104, 64, 132, 54, 162, 80, 80, 82, 166,
-  48, 156, 64, 108, 84, 172, 56, 120, 80, 116, 88, 178, 48, 180,
-  72, 120, 88, 144, 60, 160, 92, 108, 72, 190, 64, 192, 96, 96,
-  84, 196, 60, 198, 80, 132, 100, 168, 64, 160, 102, 132, 96, 180,
-  48, 210, 104, 140, 106, 168, 72, 180, 108, 144, 80, 192, 72, 222,
-  96, 120, 112, 226, 72, 228, 88, 120, 112, 232, 72, 184, 116, 156,
-  96, 238, 64, 240, 110, 162, 120, 168, 80, 216, 120, 164, 100, 250,
-  72, 220, 126, 128, 128, 256, 84, 216, 96, 168, 130, 262, 80, 208,
-  108, 176, 132, 268, 72, 270, 128, 144, 136, 200, 88, 276, 138, 180,
-  96, 280, 92, 282, 140, 144, 120, 240, 96, 272, 112, 192, 144, 292,
-  84, 232, 144, 180, 148, 264, 80, 252, 150, 200, 144, 240, 96, 306,
-  120, 204, 120, 310, 96, 312, 156, 144, 156, 316, 104, 280, 128, 212,
-  132, 288, 108, 240, 162, 216, 160, 276, 80, 330, 164, 216, 166, 264,
-  96, 336, 156, 224, 128, 300, 108, 294, 168, 176, 172, 346, 112, 348,
-  120, 216, 160, 352, 116, 280, 176, 192, 178, 358, 96, 342, 180, 220,
-  144, 288, 120, 366, 176, 240, 144, 312, 120, 372, 160, 200, 184, 336,
-  108, 378, 144, 252, 190, 382, 128, 240, 192, 252, 192, 388, 96, 352,
-  168, 260, 196, 312, 120, 396, 198, 216, 160, 400, 132, 360, 200, 216,
-  168, 360, 128, 408, 160, 272, 204, 348, 132, 328, 192, 276, 180, 418,
-  96, 420, 210, 276, 208, 320, 140, 360, 212, 240, 168, 430, 144, 432,
-  180, 224, 216, 396, 144, 438, 160, 252, 192, 442, 144, 352, 222, 296,
-  192, 448, 120, 400, 224, 300, 226, 288, 144, 456, 228, 288, 176, 460,
-  120, 462, 224, 240, 232, 466, 144, 396, 184, 312, 232, 420, 156, 360,
-  192, 312, 238, 478, 128, 432, 240, 264, 220, 384, 162, 486, 240, 324,
-  168, 490, 160, 448, 216, 240, 240, 420, 164, 498, 200, 332, 250, 502,
-  144, 400, 220, 312, 252, 508, 128, 432, 256, 324, 256, 408, 168, 460,
-  216, 344, 192, 520, 168, 522, 260, 240, 262, 480, 160, 506, 208, 348,
-  216, 480, 176, 424, 264, 356, 268, 420, 144, 540, 270, 360, 256, 432,
-  144, 546, 272, 360, 200, 504, 176, 468, 276, 288, 276, 556, 180, 504,
-  192, 320, 280, 562, 184, 448, 282, 324, 280, 568, 144, 570, 240, 380,
-  240, 440, 192, 576, 272, 384, 224, 492, 192, 520, 288, 288, 292, 586,
-  168, 540, 232, 392, 288, 592, 180, 384, 296, 396, 264, 598, 160, 600,
-  252, 396, 300, 440, 200, 606, 288, 336, 240, 552, 192, 612, 306, 320,
-  240, 616, 204, 618, 240, 396, 310, 528, 192, 500, 312, 360, 312, 576,
-  144, 630, 312, 420, 316, 504, 208, 504, 280, 420, 256, 640, 212, 642,
-  264, 336, 288, 646, 216, 580, 240, 360, 324, 652, 216, 520, 320, 432,
-  276, 658, 160, 660, 330, 384, 328, 432, 216, 616, 332, 444, 264, 600,
-  192, 672, 336, 360, 312, 676, 224, 576, 256, 452, 300, 682, 216, 544,
-  294, 456, 336, 624, 176, 690, 344, 360, 346, 552, 224, 640, 348, 464,
-  240, 700, 216, 648, 320, 368, 352, 600, 232, 708, 280, 468, 352, 660,
-  192, 480, 356, 476, 358, 718, 192, 612, 342, 480, 360, 560, 220, 726,
-  288, 486, 288, 672, 240, 732, 366, 336, 352, 660, 240, 738, 288, 432,
-  312, 742, 240, 592, 372, 492, 320, 636, 200, 750, 368, 500, 336, 600,
-  216
-]
-
-/-- Outside the finite table, fall back to the ordinary totient. -/
-def digitSumTotient (n : ℕ) : ℕ :=
-  if n < 757 then smallTotientTable[n]! else n.totient
-
-private theorem table_correct :
-    ∀ i : Fin 757, smallTotientTable[i.val]! = i.val.totient := by
-  decide +kernel
-
-theorem digitSumTotient_correct (n : ℕ) : digitSumTotient n = n.totient := by
-  unfold digitSumTotient
-  split_ifs with hn
-  · exact table_correct ⟨n, hn⟩
-  · rfl
-
-end OMA.A120121Draft
 
 namespace OMA.A120121Draft
 
@@ -180,9 +115,20 @@ private lemma fold_primes_correct (ps : List ℕ) (h : ∀ p ∈ ps, p.Prime) (s
     rw [ih hps, primeStep_correct hp]
     simp [Nat.mul_assoc]
 
+def addDigitFactors (digit : ℕ) (state : ℕ × ℕ) : ℕ × ℕ :=
+  (digitPrimes digit).foldr primeStep state
+
+/-- The product of the argument and all digits, together with its totient. -/
+def digitTotientState (digits : List ℕ) (s : ℕ) : ℕ × ℕ :=
+  (digits.flatMap digitPrimes).foldr primeStep (s, digitSumTotient s)
+
+theorem digitTotientState_cons (d : ℕ) (ds : List ℕ) (s : ℕ) :
+    digitTotientState (d :: ds) s = addDigitFactors d (digitTotientState ds s) := by
+  simp [digitTotientState, addDigitFactors, List.foldr_append]
+
 /-- Compute the totient once for the small digit sum, then add the digit factors one at a time. -/
 def fastDigitTotient (digits : List ℕ) (s : ℕ) : ℕ :=
-  ((digits.flatMap digitPrimes).foldr primeStep (s, digitSumTotient s)).2
+  (digitTotientState digits s).2
 
 private lemma flatMap_prod (digits : List ℕ) (h : ∀ d ∈ digits, 1 ≤ d ∧ d ≤ 9) :
     (digits.flatMap digitPrimes).prod = digits.prod := by
@@ -193,13 +139,33 @@ private lemma flatMap_prod (digits : List ℕ) (h : ∀ d ∈ digits, 1 ≤ d �
     simp only [List.flatMap_cons, List.prod_append, List.prod_cons]
     rw [digitPrimes_prod hd₁ hd₉, ih (fun i hi => h i (List.mem_cons_of_mem _ hi))]
 
-theorem fastDigitTotient_correct (digits : List ℕ) (s : ℕ)
+theorem digitTotientState_correct (digits : List ℕ) (s : ℕ)
     (h : ∀ d ∈ digits, 1 ≤ d ∧ d ≤ 9) :
-    fastDigitTotient digits s = (digits.prod * s).totient := by
+    digitTotientState digits s = (digits.prod * s, (digits.prod * s).totient) := by
   have hprimes (p : ℕ) (hp : p ∈ digits.flatMap digitPrimes) : p.Prime := by
     obtain ⟨d, hd, hdp⟩ := List.mem_flatMap.mp hp
     exact digitPrimes_prime (h d hd).2 hdp
-  simp [fastDigitTotient, digitSumTotient_correct, fold_primes_correct _ hprimes, flatMap_prod digits h]
+  simp [digitTotientState, digitSumTotient_correct,
+    fold_primes_correct _ hprimes, flatMap_prod digits h]
+
+theorem fastDigitTotient_correct (digits : List ℕ) (s : ℕ)
+    (h : ∀ d ∈ digits, 1 ≤ d ∧ d ≤ 9) :
+    fastDigitTotient digits s = (digits.prod * s).totient := by
+  rw [fastDigitTotient, digitTotientState_correct digits s h]
+
+/-- Combine a known product and its totient with the small digit sum. -/
+def combinedTotient (state : ℕ × ℕ) (s : ℕ) : ℕ :=
+  let g := state.1.gcd s
+  (state.2 * digitSumTotient s * g) / digitSumTotient g
+
+theorem combinedTotient_correct (p s : ℕ) :
+    combinedTotient (p, p.totient) s = (p * s).totient := by
+  by_cases hs : s = 0
+  · simp [combinedTotient, hs, digitSumTotient_correct]
+  · change (p.totient * digitSumTotient s * p.gcd s) / digitSumTotient (p.gcd s) = _
+    rw [digitSumTotient_correct, digitSumTotient_correct, ← Nat.totient_gcd_mul_totient_mul]
+    exact Nat.mul_div_cancel_left _ (Nat.totient_pos.mpr
+      (Nat.gcd_pos_of_pos_right _ (Nat.pos_of_ne_zero hs)))
 
 /-- Multiplying the argument by b increases the totient by at most a factor of b. -/
 theorem totient_mul_upper (a b : ℕ) : (a * b).totient ≤ b * a.totient := by
@@ -230,6 +196,7 @@ theorem totient_mul_upper (a b : ℕ) : (a * b).totient ≤ b * a.totient := by
 
 end OMA.A120121Draft
 
+
 namespace OMA.A120121Draft
 
 open OMA.S_oeis_a120121
@@ -237,17 +204,29 @@ open OMA.S_oeis_a120121
 private def upperBound (cap remaining : ℕ) (chosen : List ℕ) : ℕ :=
   fastDigitTotient chosen 1 * cap ^ remaining * (chosen.sum + cap * remaining)
 
-private def checkLeaf (chosen : List ℕ) : Bool :=
-  let m := fastDigitTotient chosen chosen.sum
-  decide (m ≤ 139968 ∨ m % 9 ≠ chosen.sum % 9 ∨ (Nat.digits 10 m).prod ≠ chosen.prod ∨
-    (Nat.digits 10 m).sum ≠ chosen.sum)
+private def checkLeaf (state : ℕ × ℕ) (total : ℕ) : Bool :=
+  let m := combinedTotient state total
+  decide (m ≤ 139968 ∨ m % 9 ≠ total % 9 ∨ (Nat.digits 10 m).prod ≠ state.1 ∨
+    (Nat.digits 10 m).sum ≠ total)
+
+private def checkTreeAux (lower : ℕ) : ℕ → ℕ → List ℕ → (ℕ × ℕ) → ℕ → Bool
+  | 0, _, _, state, total => checkLeaf state total
+  | remaining + 1, cap, chosen, state, total =>
+    if state.2 * cap ^ (remaining + 1) * (total + cap * (remaining + 1)) < lower then true
+    else (List.range cap).all fun i =>
+      checkTreeAux lower remaining (i + 1) ((i + 1) :: chosen)
+        (addDigitFactors (i + 1) state) (i + 1 + total)
 
 /-- Search nonincreasing positive decimal digit lists, pruning only by an upper bound. -/
-def checkTree (lower : ℕ) : ℕ → ℕ → List ℕ → Bool
-  | 0, _, chosen => checkLeaf chosen
-  | remaining + 1, cap, chosen =>
-    if upperBound cap (remaining + 1) chosen < lower then true
-    else (List.range cap).all fun i => checkTree lower remaining (i + 1) ((i + 1) :: chosen)
+def checkTree (lower remaining cap : ℕ) (chosen : List ℕ) : Bool :=
+  checkTreeAux lower remaining cap chosen (digitTotientState chosen 1) chosen.sum
+
+private theorem checkTree_succ (lower remaining cap : ℕ) (chosen : List ℕ) :
+    checkTree lower (remaining + 1) cap chosen =
+      if upperBound cap (remaining + 1) chosen < lower then true
+      else (List.range cap).all fun i => checkTree lower remaining (i + 1) ((i + 1) :: chosen) := by
+  simp only [checkTree, checkTreeAux, upperBound, fastDigitTotient,
+    digitTotientState_cons, List.sum_cons]
 
 private lemma sum_prod_le (digits : List ℕ) {cap : ℕ} (h : ∀ d ∈ digits, d ≤ cap) :
     digits.sum ≤ cap * digits.length ∧ digits.prod ≤ cap ^ digits.length := by
@@ -275,14 +254,17 @@ private theorem checkTree_sound (remaining chosen : List ℕ) (cap lower m : ℕ
   | nil =>
     have hpro : (Nat.digits 10 m).prod = chosen.prod := by simpa using hprod
     have hsu : (Nat.digits 10 m).sum = chosen.sum := by simpa using hsum
-    have hfast : fastDigitTotient chosen chosen.sum = m := by
-      rw [fastDigitTotient_correct chosen chosen.sum hpre]
+    have hstate : digitTotientState chosen 1 = (chosen.prod, chosen.prod.totient) := by
+      simpa using digitTotientState_correct chosen 1 hpre
+    have hfast : combinedTotient (chosen.prod, chosen.prod.totient) chosen.sum = m := by
+      rw [combinedTotient_correct]
       simpa using hval.symm
     have hmod : m % 9 = chosen.sum % 9 := by
       have h := Nat.modEq_digits_sum 9 10 (by decide) m
       change m % 9 = (Nat.digits 10 m).sum % 9 at h
       simpa only [hsu] using h
-    change checkLeaf chosen = true at hcheck
+    change checkLeaf (digitTotientState chosen 1) chosen.sum = true at hcheck
+    rw [hstate] at hcheck
     unfold checkLeaf at hcheck
     have h := of_decide_eq_true hcheck
     simpa [hfast, hmod, hpro, hsu] using h
@@ -305,7 +287,7 @@ private theorem checkTree_sound (remaining chosen : List ℕ) (cap lower m : ℕ
             (Nat.add_le_add_left hrem_sum chosen.sum)
     have hnprune : ¬ upperBound cap (ds.length + 1) chosen < lower :=
       not_lt_of_ge (hmin.trans hbound)
-    simp only [List.length_cons, checkTree, if_neg hnprune, List.all_eq_true] at hcheck
+    simp only [List.length_cons, checkTree_succ, if_neg hnprune, List.all_eq_true] at hcheck
     have hindex : d - 1 ∈ List.range cap := List.mem_range.mpr (by omega)
     have hchild := hcheck (d - 1) hindex
     rw [Nat.sub_add_cancel hd.1] at hchild
@@ -327,6 +309,7 @@ private theorem checkTree_sound (remaining chosen : List ℕ) (cap lower m : ℕ
     exact checkTree_sound ds (d :: chosen) d lower m hsort.2 hrem' hpre'
       (hd.2.trans hcap) hmin hm hprod' hsum' hchild
 termination_by remaining.length
+decreasing_by simp_wf <;> omega
 
 private lemma prod_eq_zero_of_mem_zero (digits : List ℕ) (h : 0 ∈ digits) : digits.prod = 0 := by
   induction digits with
@@ -366,7 +349,7 @@ theorem fixed_point_le_of_checked
   have hmax : descending.length ≤ 84 := hlen.le.trans (digit_length_le hm.2)
   have hnz : descending.length ≠ 0 := by
     rw [hlen, List.length_eq_zero_iff]
-    exact Nat.digits_ne_nil_iff_ne_zero.mpr (by omega)
+    exact Nat.digits_ne_nil_iff_ne_zero.mpr hm.1.ne'
   have hmin : 10 ^ (descending.length - 1) ≤ m := by
     apply (Nat.lt_digits_length_iff (show 1 < 10 by decide) m).mp
     omega
@@ -376,15 +359,24 @@ theorem fixed_point_le_of_checked
 
 end OMA.A120121Draft
 
+
 namespace OMA.A120121Draft
 
 set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-theorem allLengthChecks (k : ℕ) (hk : k ≤ 84) :
+set_option maxHeartbeats 4000000 in
+theorem checkShortLengths (k : ℕ) (hk : k ≤ 6) :
     checkTree (10 ^ (k - 1)) k 9 [] = true := by
   interval_cases k <;> decide +kernel
 
 end OMA.A120121Draft
 
-theorem OMA.solution : OMA.R_oeis_a120121_R1.H2 :=
-  OMA.A120121Draft.fixed_point_le_of_checked OMA.A120121Draft.allLengthChecks
+open OMA.A120121Draft in
+theorem OMA.solution :
+    (∀ k : ℕ, 7 ≤ k → k ≤ 84 → checkTree (10 ^ (k - 1)) k 9 [] = true) →
+    OMA.R_oeis_a120121_R1.H2 := by
+  intro hlong
+  apply fixed_point_le_of_checked
+  intro k hk
+  by_cases hsmall : k ≤ 6
+  · exact checkShortLengths k hsmall
+  · exact hlong k (by omega) hk
