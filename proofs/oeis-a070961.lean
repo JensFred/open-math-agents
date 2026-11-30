@@ -1208,7 +1208,17 @@ theorem ek_moment_compare (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime) (N k : �
         have ht := ek_mc_term P hP N hN T x (fun i _ => hxP i)
         have hm := mul_le_mul hc ht (abs_nonneg _) zero_le_one
         rw [one_mul] at hm
-        convert hm using 3 <;> first | rfl | exact Subsingleton.elim _ _
+        have hSdec :
+            (∑ n ∈ Finset.Icc 1 N, (1 / (N : ℝ)) *
+              @ite ℝ (∀ i ∈ T, x i ∣ n)
+                (Nat.decidableForallFin (fun i => i ∈ T → x i ∣ n)) 1 0) =
+            ∑ n ∈ Finset.Icc 1 N, (1 / (N : ℝ)) *
+              @ite ℝ (∀ i ∈ T, x i ∣ n)
+                (Finset.decidableDforallFinset (s := T) (p := fun i _ => x i ∣ n)) 1 0 := by
+          refine Finset.sum_congr rfl fun n _ => ?_
+          by_cases hn : ∀ i ∈ T, x i ∣ n <;> simp only [if_pos, if_neg, hn]
+        rw [hSdec]
+        exact hm
     _ = (2 * (P.card : ℝ)) ^ k / N := by
         simp only [Finset.sum_const, Finset.card_powerset, Finset.card_univ, Fintype.card_fin,
           Fintype.card_piFinset, Finset.prod_const, nsmul_eq_mul]
