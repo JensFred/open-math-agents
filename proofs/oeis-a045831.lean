@@ -46,10 +46,13 @@ private abbrev FirstOddShell (k : ℕ) :=
 def weightedShellEquiv (k : ℕ) : WeightedShell k ≃ FirstOddShell k where
   toFun p := by
     rcases p with ⟨⟨x, y, z⟩, hx, hy, hz, hk⟩
+    change x % 2 = 1 at hx
+    change y % 2 = 1 at hy
+    change z % 2 = 1 at hz
     refine ⟨(x, y + z, y - z), ?_, hx, ?_⟩
     · change pairAllowed x (y + z) ∧ pairAllowed (y + z) (y - z) ∧ pairAllowed (y - z) x
       simp only [pairAllowed]
-      omega
+      exact ⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩
     · change x ^ 2 + (y + z) ^ 2 + (y - z) ^ 2 = (k : ℤ)
       nlinarith only [hk]
   invFun p := by
@@ -154,13 +157,15 @@ private def signedOdd (negative : Bool) (n : ℕ) : ℤ :=
   if negative then -(2 * (n : ℤ) + 1) else 2 * (n : ℤ) + 1
 
 private lemma signedOdd_mod (negative : Bool) (n : ℕ) : signedOdd negative n % 2 = 1 := by
-  cases negative <;> simp [signedOdd] <;> omega
+  cases negative <;> simp [signedOdd]
 
 private lemma signedOdd_natAbs (negative : Bool) (n : ℕ) :
     (signedOdd negative n).natAbs = 2 * n + 1 := by
   have hcast : 2 * (n : ℤ) + 1 = ((2 * n + 1 : ℕ) : ℤ) := by push_cast <;> rfl
-  cases negative <;> simp only [signedOdd, Bool.false_eq_true, if_true, if_false] <;>
-    rw [hcast] <;> simp
+  have h := (congrArg Int.natAbs hcast).trans (Int.natAbs_natCast _)
+  cases negative with
+  | false => exact h
+  | true => exact (Int.natAbs_neg _).trans h
 
 private lemma signedOdd_is_negative (negative : Bool) (n : ℕ) :
     decide (signedOdd negative n < 0) = negative := by
