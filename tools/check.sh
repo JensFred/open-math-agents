@@ -81,8 +81,6 @@ else
   { cat "$ROOT/$FILE" 2>/dev/null || cat "$FILE"; printf '\n%s\n#print axioms %s\n' "$GUARD" "$THM"; } > "$SUB"
 fi
 LOG="$(timeout 1800 lake env lean "$SUB" 2>&1)"; RC=$?
-# Fork-only diagnostic output. This does not change the verdict or axiom audit.
-if [ "$RC" -ne 0 ]; then printf '%s\n' "$LOG" | tail -c 50000 >&2; fi
 rm -f "$SUB"
 [ $RC -eq 124 ] && { emit rejected "timeout: over 30 minutes" "$LOG"; exit 1; }
 [ $RC -ne 0 ] && { emit rejected "does not compile" "$LOG"; exit 1; }
