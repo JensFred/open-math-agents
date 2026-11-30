@@ -189,18 +189,24 @@ private theorem small_bends (b : ℤ) (hpos : 0 < b) (hle : b ≤ 300)
   obtain ⟨hb, hh⟩ := hc k hk
   exact ⟨entries[k.val]!.1, entries[k.val]!.2, hb.trans he, hh⟩
 
+private theorem index_cases (i : Fin 5) : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by
+  fin_cases i <;> decide
+
 -- The braid identity applies to both the bend and the weighted-height column.
 set_option maxHeartbeats 3000000 in
 private theorem reflect_braid (c : Column) (i j : Fin 5) :
     reflect (reflect (reflect c i) j) i = reflect (reflect (reflect c j) i) j := by
   funext k
-  fin_cases i <;> fin_cases j <;> fin_cases k <;>
+  rcases index_cases i with rfl | rfl | rfl | rfl | rfl <;>
+    rcases index_cases j with rfl | rfl | rfl | rfl | rfl <;>
+    rcases index_cases k with rfl | rfl | rfl | rfl | rfl <;>
     simp (disch := decide) only [reflect_coordinate, reflect_other] <;> ring
 
 private theorem reflect_involutive (c : Column) (i : Fin 5) :
     reflect (reflect c i) i = c := by
   funext k
-  fin_cases i <;> fin_cases k <;>
+  rcases index_cases i with rfl | rfl | rfl | rfl | rfl <;>
+    rcases index_cases k with rfl | rfl | rfl | rfl | rfl <;>
     simp (disch := decide) only [reflect_coordinate, reflect_other] <;> ring
 
 /-- A last ascending reflection can be moved past a nonascending reflection using
@@ -288,7 +294,8 @@ private theorem geometric_exclusions (b : ℤ) (hb : occursOffPlane b) : 0 < b �
     ring
   have hinc (s : Column × Column) (i : Fin 5) : height (R s i) = height s + deficit s i := by
     dsimp only [height, R, deficit]
-    fin_cases i <;> simp (disch := decide) only [reflect_coordinate, reflect_other] <;> ring
+    rcases index_cases i with rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [reflect_coordinate, reflect_other] <;> ring
   have hflip (s : Column × Column) (i : Fin 5) : deficit (R s i) i = -deficit s i := by
     change height (R s i) - 3 * (R s i).1 i = -deficit s i
     rw [hinc, hry]
@@ -302,7 +309,7 @@ private theorem geometric_exclusions (b : ℤ) (hb : occursOffPlane b) : 0 < b �
     ring
   have hfix : ∀ i, deficit seed i ≤ 0 → R seed i = seed := by
     intro i hi
-    fin_cases i
+    rcases index_cases i with rfl | rfl | rfl | rfl | rfl
     · have h : deficit seed 0 = 12 := rfl
       omega
     · have h : deficit seed 1 = 3 := rfl
@@ -341,7 +348,7 @@ private theorem geometric_exclusions (b : ℤ) (hb : occursOffPlane b) : 0 < b �
   obtain ⟨w, i, rfl, hh⟩ := hb
   have h := coord (orbit w) i
   have hr := column_residue bends w (by decide) i
-  fin_cases i
+  rcases index_cases i with rfl | rfl | rfl | rfl | rfl
   · change (-1 : ℤ) ≤ columnAfter bends w 0 ∧
       (columnAfter bends w 0 = -1 → columnAfter weightedHeights w 0 = 0) at h
     change columnAfter bends w 0 % 3 = 2 at hr
