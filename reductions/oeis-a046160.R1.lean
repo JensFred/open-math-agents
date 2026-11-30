@@ -242,9 +242,7 @@ private theorem ascending_closure {α ι : Type} (R : α → ι → α)
       · exact hs.tail ⟨i, rfl, by rw [increase]; omega⟩
       have hspos : 0 < height s := hroot.trans_le (root_le hs)
       cases hs with
-      | refl =>
-        rw [hfixed i (le_of_not_gt hi)]
-        exact Relation.ReflTransGen.refl
+      | refl => rw [hfixed i (le_of_not_gt hi)]
       | @tail y _ hy hedge =>
         obtain ⟨j, rfl, hlast⟩ := hedge
         by_cases hij : i = j
