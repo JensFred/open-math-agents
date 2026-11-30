@@ -685,13 +685,17 @@ theorem ek_taylor_R_deriv (m : ℕ) (t : ℝ) :
   have hterm : ∀ k : ℕ, HasDerivAt (fun s : ℝ => (Complex.I * (s : ℂ)) ^ (k + 1) /
       ((k + 1).factorial : ℂ)) (Complex.I * ((Complex.I * (t : ℂ)) ^ k / (k.factorial : ℂ))) t := by
     intro k
-    have := (h1.pow (k + 1)).div_const ((k + 1).factorial : ℂ)
-    convert this using 1
-    have hk : (k.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero k
-    have hk1 : ((k : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero k
-    rw [Nat.factorial_succ, Nat.add_sub_cancel]
-    push_cast
-    field_simp
+    have hd := (h1.pow (k + 1)).div_const ((k + 1).factorial : ℂ)
+    have hvalue : ((k + 1 : ℕ) : ℂ) * (Complex.I * (t : ℂ)) ^ (k + 1 - 1) *
+        Complex.I / ((k + 1).factorial : ℂ) =
+        Complex.I * ((Complex.I * (t : ℂ)) ^ k / (k.factorial : ℂ)) := by
+      have hk : (k.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero k
+      have hk1 : ((k : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero k
+      rw [Nat.factorial_succ, Nat.add_sub_cancel]
+      push_cast
+      field_simp
+    rw [hvalue] at hd
+    exact hd
   have hfun : (fun s : ℝ => Complex.exp (Complex.I * (s : ℂ)) -
       ∑ j ∈ Finset.range (m + 1), (Complex.I * (s : ℂ)) ^ j / (j.factorial : ℂ)) =
       fun s : ℝ => Complex.exp (Complex.I * (s : ℂ)) -
@@ -704,10 +708,15 @@ theorem ek_taylor_R_deriv (m : ℕ) (t : ℝ) :
     (A := fun k (s : ℝ) => (Complex.I * (s : ℂ)) ^ (k + 1) / ((k + 1).factorial : ℂ))
     (A' := fun k => Complex.I * ((Complex.I * (t : ℂ)) ^ k / (k.factorial : ℂ)))
     (fun k _ => hterm k)
-  have := hexp.sub (hs.add_const 1)
-  convert this using 1
-  rw [mul_sub, Finset.mul_sum]
-  ring
+  have hd := hexp.sub (hs.add_const 1)
+  have hvalue : Complex.exp (Complex.I * (t : ℂ)) * Complex.I -
+      (∑ j ∈ Finset.range m, Complex.I * ((Complex.I * (t : ℂ)) ^ j / (j.factorial : ℂ))) =
+      Complex.I * (Complex.exp (Complex.I * (t : ℂ)) -
+        ∑ j ∈ Finset.range m, (Complex.I * (t : ℂ)) ^ j / (j.factorial : ℂ)) := by
+    rw [mul_sub, Finset.mul_sum]
+    ring
+  rw [hvalue] at hd
+  exact hd
 
 theorem ek_taylor_nonneg (m : ℕ) : ∀ x : ℝ, 0 ≤ x →
     ‖Complex.exp (Complex.I * (x : ℂ)) -
@@ -732,13 +741,16 @@ theorem ek_taylor_nonneg (m : ℕ) : ∀ x : ℝ, 0 ≤ x →
       (by simp [Finset.sum_range_succ'])
       (by
         intro t
-        have := (hasDerivAt_pow (m + 1) t).div_const ((m + 1).factorial : ℝ)
-        convert this using 1
-        have hk : (m.factorial : ℝ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero m
-        have hk1 : ((m : ℝ) + 1) ≠ 0 := by positivity
-        rw [Nat.factorial_succ, Nat.add_sub_cancel]
-        push_cast
-        field_simp)
+        have hd := (hasDerivAt_pow (m + 1) t).div_const ((m + 1).factorial : ℝ)
+        have hvalue : ((m + 1 : ℕ) : ℝ) * t ^ (m + 1 - 1) / ((m + 1).factorial : ℝ) =
+            t ^ m / (m.factorial : ℝ) := by
+          have hk : (m.factorial : ℝ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero m
+          have hk1 : ((m : ℝ) + 1) ≠ 0 := by positivity
+          rw [Nat.factorial_succ, Nat.add_sub_cancel]
+          push_cast
+          field_simp
+        rw [hvalue] at hd
+        exact hd)
       (by
         intro t ht
         rw [norm_mul, Complex.norm_I, one_mul]
@@ -1196,7 +1208,7 @@ theorem ek_moment_compare (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime) (N k : �
         have ht := ek_mc_term P hP N hN T x (fun i _ => hxP i)
         have hm := mul_le_mul hc ht (abs_nonneg _) zero_le_one
         rw [one_mul] at hm
-        simpa only [Finset.sum_sub_distrib] using hm
+        convert hm using 3 <;> first | rfl | exact Subsingleton.elim _ _
     _ = (2 * (P.card : ℝ)) ^ k / N := by
         simp only [Finset.sum_const, Finset.card_powerset, Finset.card_univ, Fintype.card_fin,
           Fintype.card_piFinset, Finset.prod_const, nsmul_eq_mul]
