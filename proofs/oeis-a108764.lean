@@ -23,7 +23,7 @@ private lemma length_filter_map {α β : Type*} (l : List α) (f : α → β) (p
   induction l with
   | nil => simp
   | cons a l ih =>
-    by_cases h : p (f a) = true <;> simp [List.filter_cons, h, ih]
+    by_cases h : p (f a) = true <;> simp [h, ih]
 
 private theorem codes :
     positivePairs.map encode = [4, 10, 15, 33, 6, 133, 209, 22, 667, 65, 589, 39, 1189, 14, 91, 57] := by
@@ -47,12 +47,34 @@ private theorem codes :
     encode_eq (7, 4) 13 (by decide) (by decide),
     encode_eq (5, 1) 19 (by decide) (by decide)] <;> decide
 
+private lemma factor_mem (p q : ℕ) (hp : p ∈ supersingularPrimes)
+    (hq : q ∈ supersingularPrimes) : p * q ∈ semiprimes :=
+  Finset.mem_image.mpr ⟨(p, q), Finset.mem_product.mpr ⟨hp, hq⟩, rfl⟩
+
 end OMA.A108764Draft
 
 open OMA.S_oeis_a108764 OMA.A108764Draft in
+set_option maxRecDepth 1024 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a108764.main) := by
   intro h
   change (positivePairs.filter fun r => decide (encode r ∈ semiprimes)).length = 13 at h
   rw [length_filter_map positivePairs encode (fun n => decide (n ∈ semiprimes)), codes] at h
-  have hcount : ([4, 10, 15, 33, 6, 133, 209, 22, 667, 65, 589, 39, 1189, 14, 91, 57].filter fun n => decide (n ∈ semiprimes)).length = 16 := by decide
+  have h4 : 4 ∈ semiprimes := factor_mem 2 2 (by decide) (by decide)
+  have h10 : 10 ∈ semiprimes := factor_mem 5 2 (by decide) (by decide)
+  have h15 : 15 ∈ semiprimes := factor_mem 5 3 (by decide) (by decide)
+  have h33 : 33 ∈ semiprimes := factor_mem 11 3 (by decide) (by decide)
+  have h6 : 6 ∈ semiprimes := factor_mem 3 2 (by decide) (by decide)
+  have h133 : 133 ∈ semiprimes := factor_mem 19 7 (by decide) (by decide)
+  have h209 : 209 ∈ semiprimes := factor_mem 19 11 (by decide) (by decide)
+  have h22 : 22 ∈ semiprimes := factor_mem 11 2 (by decide) (by decide)
+  have h667 : 667 ∈ semiprimes := factor_mem 29 23 (by decide) (by decide)
+  have h65 : 65 ∈ semiprimes := factor_mem 13 5 (by decide) (by decide)
+  have h589 : 589 ∈ semiprimes := factor_mem 31 19 (by decide) (by decide)
+  have h39 : 39 ∈ semiprimes := factor_mem 13 3 (by decide) (by decide)
+  have h1189 : 1189 ∈ semiprimes := factor_mem 41 29 (by decide) (by decide)
+  have h14 : 14 ∈ semiprimes := factor_mem 7 2 (by decide) (by decide)
+  have h91 : 91 ∈ semiprimes := factor_mem 13 7 (by decide) (by decide)
+  have h57 : 57 ∈ semiprimes := factor_mem 19 3 (by decide) (by decide)
+  have hcount : ([4, 10, 15, 33, 6, 133, 209, 22, 667, 65, 589, 39, 1189, 14, 91, 57].filter fun n => decide (n ∈ semiprimes)).length = 16 := by
+    simp [h4, h10, h15, h33, h6, h133, h209, h22, h667, h65, h589, h39, h1189, h14, h91, h57]
   omega
